@@ -1,0 +1,115 @@
+{
+  "dataset": "dataset2023to2025v3_5min.pkl",
+  "obs_feats": [
+    "roti",
+    "dtec",
+    "snr_eff",
+    "dst",
+    "f10.7"
+  ],
+  "eph_feats": [
+    "ipp_lat",
+    "ipp_lon",
+    "mag_lat",
+    "mag_lon",
+    "elev_deg",
+    "doy_sin",
+    "doy_cos",
+    "lst_sin",
+    "lst_cos"
+  ],
+  "edge_feats": [
+    "distance",
+    "delta_geo_lat",
+    "delta_geo_lon",
+    "delta_mag_lat",
+    "delta_mag_lon",
+    "delta_lst_angular"
+  ],
+  "target_var": "event_flag",
+  "graph_mode": "geodetic",
+  "k_neighbors": 14,
+  "history_length": 24,
+  "target_length": 24,
+  "horizon": 1,
+  "batch_size": 64,
+  "seed": 42,
+  "num_workers": 4,
+  "epochs": 10,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 3,
+  "min_lr": 1e-06,
+  "save_every": 5,
+  "use_amp": true,
+  "threshold": 0.5,
+  "device": "cuda:2",
+  "save_dir": "exp_runs/run_20260628_074930_nozerobase_ionodgnn",
+  "run_name": "nozerobase",
+  "eval_only": false,
+  "checkpoint": null,
+  "model_type": "ionodgnn",
+  "hidden": 64,
+  "dropout": 0.1,
+  "gnn_layers": [
+    1,
+    1
+  ],
+  "num_heads": 8,
+  "temporal_heads": 8,
+  "history_module": [
+    true,
+    true,
+    true
+  ],
+  "prediction_module": [
+    true,
+    true,
+    true
+  ],
+  "_model_config": {
+    "dims": [
+      14,
+      6,
+      9
+    ],
+    "output": [
+      24,
+      2
+    ],
+    "hidden": 64,
+    "dropout": 0.1,
+    "gnn_layers": [
+      1,
+      1
+    ],
+    "num_heads": 8,
+    "temporal_heads": 8,
+    "history_module": [
+      true,
+      true,
+      true
+    ],
+    "prediction_module": [
+      true,
+      true,
+      true
+    ]
+  },
+  "_climatology": {
+    "event_rate": 0.07338950507969055,
+    "counts": {
+      "-2": 21035,
+      "-1": 263043,
+      "0": 4970802,
+      "1": 393698
+    },
+    "total": 5648578,
+    "trainable": 5364500
+  },
+  "_dims": [
+    14,
+    6,
+    9
+  ]
+}

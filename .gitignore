@@ -1,0 +1,33 @@
+docs
+.claude/
+CLAUDE.md
+
+source/exp_runs/ksweep
+source/exp_runs/oldruns
+
+/dataset
+/scripts
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+{
+  "ionodgnn": {
+    "model_type": "ionodgnn",
+    "hidden": 64,
+    "dropout": 0.1,
+    "gnn_layers": [1, 1],
+    "num_heads": 8,
+    "temporal_heads": 8,
+    "history_module": [true, true, true],
+    "prediction_module": [true, true, true]
+  },
+  "ionodgnn_nograph": {
+    "model_type": "ionodgnn_nograph",
+    "hidden": 64,
+    "dropout": 0.1,
+    "gnn_layers": [0, 0],
+    "num_heads": 8,
+    "temporal_heads": 8,
+    "history_module": [true, false, true],
+    "prediction_module": [true, false, true]
+  },
+  "ionodgnn_nohistory": {
+    "model_type": "ionodgnn_nohistory",
+    "hidden": 64,
+    "dropout": 0.1,
+    "gnn_layers": [0, 1],
+    "num_heads": 8,
+    "temporal_heads": 8,
+    "history_module": [false, false, false],
+    "prediction_module": [true, true, true]
+  },
+  "ionodgnn_noconditioning": {
+    "model_type": "ionodgnn_noconditioning",
+    "hidden": 64,
+    "dropout": 0.1,
+    "gnn_layers": [1, 0],
+    "num_heads": 8,
+    "temporal_heads": 8,
+    "history_module": [true, true, true],
+    "prediction_module": [false, false, false]
+  },
+  "persistence": {
+    "model_type": "persistence"
+  }
+}

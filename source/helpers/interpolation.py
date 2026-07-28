@@ -70,8 +70,6 @@ def interp_snapshot(src_latlon, src_vals, dst_latlon, run_kriging):
 # Drops a fraction of the real history nodes (zeroing their history, keeping
 # ephemeris and graph edges) and compares IonoDGNN against IDW / ordinary
 # kriging built from the RETAINED nodes' model predictions at the same horizon.
-# Both the model and the interpolators use only past-derived forecasts, so there
-# is no leakage of target-time truth.
 #
 # Interpolation always sources from the model's predictions at the retained
 # real nodes, not the ground truth, since those predictions are the only
@@ -87,14 +85,6 @@ _POOLS = ("model_ret", "model_drp", "idw", "krig")
 
 
 def _single_process_loader(loader):
-    """Rebuild a loader with num_workers=0 for use inside a joblib loky pool.
-
-    The pipeline loaders use persistent DataLoader worker subprocesses, which
-    conflict with the loky worker pool and crash ("DataLoader worker exited
-    unexpectedly") when the loader is iterated inside the Parallel context. Here
-    the joblib parallelism is on the CPU interpolation, not the data loading, so
-    loading single-process is fine.
-    """
     from torch.utils.data import DataLoader
     return DataLoader(
         loader.dataset,
@@ -123,24 +113,6 @@ def evaluate_coverage_dropout(
     ephemeris and edges) and compares IonoDGNN against IDW / ordinary kriging
     built from the retained nodes' predictions. No-history nodes are not handled
     here; see evaluate_nohist_node_interp.
-
-    Args:
-        model:    trained IonoDGNN (already on `device`, in eval mode).
-        dataset:  the dict returned by prepare_pydg_pipeline (provides the
-                  data loaders and metadata).
-        cfg:      the run config (provides eph_feats for the lat/lon indices).
-        device:   torch device the model lives on.
-        split:    which loader to evaluate ("test" by default).
-        drop_fractions: history-node dropout fractions to sweep.
-        run_kriging:    also evaluate ordinary kriging (the sweep bottleneck).
-        n_jobs:   joblib worker processes for the interpolators (shared-server
-                  default 24).
-        seed, threshold, max_batches: as in the standalone baseline.
-
-    Returns:
-        results: dict keyed by dropout fraction. Each value is a dict over
-                 `_POOLS`; entries are metric dicts (from _compute_metrics) or
-                 None where the pool is undefined for that fraction.
     """
     import torch
     from tqdm import tqdm
@@ -230,8 +202,6 @@ def evaluate_coverage_dropout(
 
                         # Interpolation source = retained real nodes present at
                         # horizon h (any label). Absent nodes have zero-padded
-                        # V_pred, so their denormalized positions all stack at
-                        # one fake point with meaningless probabilities.
                         src_node = ret_node & tm_cpu[b, h]
                         if src_node.any():
                             src_latlon = _latlon(b, h, src_node)
@@ -310,10 +280,6 @@ def evaluate_nohist_node_interp(
     applied. This is the comparison for the no-history node table, where the
     no-conditioning and persistence variants cannot produce a no-history
     forecast.
-
-    Returns:
-        dict keyed by method ("ionodgnn", "idw", "kriging") -> metric dict from
-        _compute_metrics (or None when a pool is empty / kriging is off).
     """
     import torch
     from tqdm import tqdm
@@ -372,8 +338,6 @@ def evaluate_nohist_node_interp(
                     if not nohist_sel.any():
                         continue
                     # Interpolation source = real nodes present at horizon h.
-                    # Absent nodes have zero-padded V_pred, so their positions
-                    # stack at one fake point with meaningless probabilities.
                     src_node = real_node & tm_cpu[b, h]
                     if src_node.any():
                         src_latlon = _latlon(b, h, src_node)
@@ -408,8 +372,6 @@ def evaluate_nohist_node_interp(
         p = np.concatenate(acc["p"])
         t = np.concatenate(acc["t"])
         w = np.concatenate(acc["w"])
-        # No-source snapshots yield NaN; fall back to climatology so they
-        # contribute BSS 0 (no information) instead of a 0.5 coin flip.
         p = np.clip(np.where(np.isfinite(p), p, clim_rate), 0.0, 1.0)
         return _compute_metrics(p, t, w, clim_rate, threshold)
 
@@ -438,14 +400,11 @@ def evaluate_nohist_node_interp(
 # ---------------------------------------------------------------------------
 # Station-dropout evaluation
 # Structured variant of the coverage dropout: instead of removing a random
-# fraction of history nodes, remove ALL history nodes of one station. This
+# fraction of history nodes, remove ALL history node Xobs of one station. This
 # measures the single-receiver outage scenario inside the same pipeline.
 #
 # Station identity is not an input feature. It is recovered from the node
-# identity tuple (station, constellation, sv) used by align_sample_nodes. The
-# unified node ordering per sample is deterministic (sorted union of history
-# and target node keys), so the (batch, node) -> station map is rebuilt here
-# without touching the loader code.
+# identity tuple (station, constellation, sv) used by align_sample_nodes.
 # ---------------------------------------------------------------------------
 
 
@@ -454,10 +413,6 @@ def _sample_station_map(ts_dataset, idx, stations):
 
     Replays align_sample_nodes: unified keys are the sorted union of the
     (station, constellation, sv) tuples over history and target snapshots.
-
-    Returns:
-        station_id: (N_union,) int array, index into `stations`.
-        in_hist:    (N_union,) bool, node appears in the history window.
     """
     sample = ts_dataset[idx]
 
@@ -501,19 +456,6 @@ def evaluate_station_dropout(
     and of the other stations ("retained") separately, with IDW / kriging
     from the retained nodes' predictions as baselines for the dropped pool.
 
-    Args:
-        model:    trained IonoDGNN (already on `device`, in eval mode).
-        dataset:  the dict returned by prepare_pydg_pipeline.
-        cfg:      the run config (provides eph_feats for the lat/lon indices).
-        device:   torch device the model lives on.
-        drop_station: station name whose history nodes are removed.
-        split, run_kriging, n_jobs, threshold, max_batches, verbose: as in
-                  evaluate_coverage_dropout.
-
-    Returns:
-        results: dict over `_POOLS` -> metric dict (or None where empty).
-        stats:   realized dropout fraction (share of real history nodes
-                 removed per sample, mean and std).
     """
     import torch
     from tqdm import tqdm
@@ -556,8 +498,6 @@ def evaluate_station_dropout(
             # Real nodes = ever present in history.
             real_node_mask = M_hist.any(dim=1).cpu().numpy()  # (B, N)
 
-            # Per-sample station identity from the deterministic unified node
-            # ordering (loader is not shuffled).
             drop_mask = torch.zeros(B, N, dtype=torch.bool, device=device)
             for b in range(B):
                 station_id, in_hist = _sample_station_map(
@@ -611,10 +551,6 @@ def evaluate_station_dropout(
                     if not drp_sel.any():
                         continue
 
-                    # Interpolation source = retained real nodes present at
-                    # horizon h (any label). Absent nodes have zero-padded
-                    # V_pred, so their denormalized positions all stack at
-                    # one fake point with meaningless probabilities.
                     src_node = ret_node & tm_cpu[b, h]
                     if src_node.any():
                         src_latlon = _latlon(b, h, src_node)
@@ -649,8 +585,6 @@ def evaluate_station_dropout(
         p = np.concatenate(acc["p"])
         t = np.concatenate(acc["t"])
         w = np.concatenate(acc["w"])
-        # No-source snapshots yield NaN; fall back to climatology so they
-        # contribute BSS 0 (no information) instead of a 0.5 coin flip.
         p = np.clip(np.where(np.isfinite(p), p, clim_rate), 0.0, 1.0)
         return _compute_metrics(p, t, w, clim_rate, threshold)
 
@@ -722,13 +656,12 @@ def plot_coverage_dropout(results, save_path=None, fontsize=14):
     """
     import matplotlib.pyplot as plt
     
-    # Define font sizes consistent with the reference style
+
     labelsz = fontsize
     titlesz = fontsize
     ticksz = fontsize - 2
     legendsz = fontsize - 3
 
-    # Slightly increased height to accommodate top title and horizontal legend comfortably
     fig, axes = plt.subplots(1, 2, figsize=(11, 5.2))
     
     for ax, (mk, ylab) in zip(axes, _METRICS):
@@ -753,71 +686,14 @@ def plot_coverage_dropout(results, save_path=None, fontsize=14):
         ax.tick_params(labelsize=ticksz, length=4, colors="#111111")
         ax.grid(True, ls="--", alpha=0.25, color="#111111")
 
-    # Figure level title
     fig.suptitle("Coverage Dropout", fontsize=titlesz, fontweight="bold", color="#111111", y=0.98)
     
-    # Retrieve handles and labels for a single centered horizontal legend
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=4,
                fontsize=legendsz, frameon=False, columnspacing=1.5, handletextpad=0.5, bbox_to_anchor=(0.5, 0.91))
     
-    # Adjust tight_layout boundaries to leave proper vertical clearance for title and legend
     plt.tight_layout(rect=[0, 0, 1, 0.84])
     
-    if save_path is not None:
-        fig.savefig(save_path, dpi=300, bbox_inches="tight")
-        print(f"saved {save_path}")
-    plt.show()
-    return fig
-
-
-def plot_station_dropout(station_results, metric="bss", save_path=None, fontsize=14):
-    """Grouped bars of retained vs dropped model scores per dark station.
-
-    Args:
-        station_results: dict keyed by station name; each value holds
-            {"metrics": pools} as returned by evaluate_station_dropout.
-        metric: metric key from _compute_metrics ("bss" by default).
-    """
-    import matplotlib.pyplot as plt
-
-    labelsz = fontsize
-    ticksz = fontsize - 2
-    legendsz = fontsize - 3
-
-    stations = list(station_results)
-    ret = [station_results[s]["metrics"]["model_ret"][metric] for s in stations]
-    drp = [station_results[s]["metrics"]["model_drp"][metric] for s in stations]
-
-    ylab = dict(_METRICS).get(metric, metric.upper())
-    x = np.arange(len(stations))
-    width = 0.32
-
-    fig, ax = plt.subplots(figsize=(6.0, 5.0))
-    b_ret = ax.bar(x - 0.18, ret, width, color=C_RET, label="IonoDGNN (Retained)")
-    b_drp = ax.bar(x + 0.18, drp, width, color=C_DRP, label="IonoDGNN (Dropped)")
-    for bars in (b_ret, b_drp):
-        ax.bar_label(bars, fmt="%.3f", fontsize=ticksz, color="#111111", padding=3)
-
-    ax.set_xticks(x)
-    ax.set_xticklabels([f"{s.upper()} dropped" for s in stations],
-                       fontsize=labelsz, fontweight="bold", color="#111111")
-    ax.set_ylabel(ylab, fontsize=labelsz, fontweight="bold", color="#111111", labelpad=10)
-    ax.tick_params(labelsize=ticksz, length=4, colors="#111111")
-    ax.grid(True, axis="y", ls="--", alpha=0.25, color="#111111")
-    ax.set_axisbelow(True)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.set_ylim(0, max(ret + drp) * 1.15)
-
-    fig.suptitle("Station Dropout", fontsize=labelsz, fontweight="bold",
-                 color="#111111", y=0.98)
-    handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2,
-               fontsize=legendsz, frameon=False, columnspacing=1.5,
-               handletextpad=0.5, bbox_to_anchor=(0.5, 0.92))
-    plt.tight_layout(rect=[0, 0, 1, 0.86])
-
     if save_path is not None:
         fig.savefig(save_path, dpi=300, bbox_inches="tight")
         print(f"saved {save_path}")

@@ -463,7 +463,7 @@ def plot_lead_time_degradation(results_dict: dict, save_path=None, fontsize: int
 
 
 def plot_ambiguous_comparison(results_dict: dict, save_path=None, bins: int = 15, fontsize: int = 12):
-    """Predicted P(event) histograms on unverified and invalid segments."""
+    """Predicted event probabilityhistograms on unverified and invalid segments."""
     sz = _ablation_sizes(fontsize)
     subtitlesz, labelsz, ticksz, legendsz, offsetsz = (
         sz["subtitlesz"], sz["labelsz"], sz["ticksz"], sz["legendsz"], sz["offsetsz"])

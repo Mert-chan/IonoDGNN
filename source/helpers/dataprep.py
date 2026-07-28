@@ -63,10 +63,6 @@ def prepare_pydg_dataset(
     if edge_feats is None:
         edge_feats = ALL_EDGE_FEATURES
 
-    # The node-snapshot extraction and edge construction below are the expensive
-    # part of the pipeline and depend only on the params hashed here. Cache the
-    # result so repeated experiments skip the rebuild. The cheap, per-experiment
-    # windowing is done separately in prepare_dataloaders.
     cache_path = None
     if use_cache:
         cache_dir = Path(cache_dir) if cache_dir is not None else dataset_path.parent / "pydg_cache"

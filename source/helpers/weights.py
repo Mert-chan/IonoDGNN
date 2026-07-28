@@ -6,6 +6,7 @@
 @brief: Sample weighting and event masking for IonoDGNN training.
 @note: "target" here refers to the prediction window (t+1 to t+24), the paper's
        prediction module: target_labels are the labels over that window.
+       This script is a depricated version where original also tested weighting for rare events. Results were not good, so the weighting was dropped. The function is now used primarily to mask ambiguous labels (Unverified, Invalid) out of the loss via zero weights.
 ----------------------------------------------------
 """
 

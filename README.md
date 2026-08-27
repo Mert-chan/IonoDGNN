@@ -5,7 +5,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2604.18379-b31b1b?logo=arxiv&logoColor=white)](https://doi.org/10.48550/arXiv.2604.18379)
 [![HF Dataset](https://img.shields.io/badge/HF%20Dataset-IonoDGNN-blue?logo=huggingface)](https://huggingface.co/datasets/Mertjhan/IonoDGNN)
 
-Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning
+Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning       
 *Submitted to Transactions on Geosciences and Remote Sensing (IEEE)*
 
 ---
@@ -16,6 +16,8 @@ Since future satellite locations are known from ephemerides, the future observat
 
 Whether this representation offers advantages to conventional gridded data is a question for future work. Current possible usage includes any per-LoS prediction rather than a spatial approximation. 
 For instance, availability augmentation systems like GBAS and SBAS depend on satellite geometry which can benefit from accurate LoS prediction for operational planning.
+
+---
 
 Below is a hour-ahead prediction from a night with post-sunset irregularity affected around Singapore:
 

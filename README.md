@@ -8,6 +8,14 @@
 Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning
 *Submitted to Transactions on Geosciences and Remote Sensing (IEEE)*
 
+This project experiments with dynamic graphs for GNSS data. The starting motivation is simple: we cut the preprocessing that turns scattered GNSS observations into a grid, and give the model what is actually observed, as it is. Each line of sight observation is a node, and the graph changes every 5 minutes as satellites move. We apply this idea to forecasting ionospheric irregularities defined by Rate of TEC Index (ROTI).
+
+Since future satellite locations are known from ephemerides, the future observation locations are also known. The project demonstrates that this changing observation field can be modeled with the proposed masking logic, and that the model can predict on satellites that rise only during the forecast window, with no observation history through the graph representation.
+
+Whether this representation offers advantages to conventional gridded data is a question for future work. Current possible usage includes any per-LoS prediction rather than a spatial approximation. 
+For instance, availability augmentation systems like GBAS and SBAS depend on satellite geometry which can benefit from accurate LoS prediction for operational planning.
+
+Below is a hour-ahead prediction from a night with post-sunset irregularity affected around Singapore:
 
 <p align="center">
   <img src="visuals/anim/events/ev20250306_60min_v2.gif" alt="IonoDGNN 60-minute event forecast animation" width="900">

@@ -5,8 +5,10 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2604.18379-b31b1b?logo=arxiv&logoColor=white)](https://doi.org/10.48550/arXiv.2604.18379)
 [![HF Dataset](https://img.shields.io/badge/HF%20Dataset-IonoDGNN-blue?logo=huggingface)](https://huggingface.co/datasets/Mertjhan/IonoDGNN)
 
-Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning
+**Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning**
 *Submitted to Transactions on Geosciences and Remote Sensing (IEEE)*
+
+---
 
 This project experiments with dynamic graphs for GNSS data. The starting motivation is simple: we cut the preprocessing that turns scattered GNSS observations into a grid, and give the model what is actually observed, as it is. Each line of sight observation is a node, and the graph changes every 5 minutes as satellites move. We apply this idea to forecasting ionospheric irregularities defined by Rate of TEC Index (ROTI).
 

@@ -605,6 +605,7 @@ def build_event_timeseries(
     roti_vmax_cap=1.0,
     roti_gamma=1.0,
     threshold=0.5,
+    roti_vmax_pct=98.0, # percentile for ROTI vmax clipping to make every event plot comparable with probability
 ):
     """
     Aggregate per-LoS predictions for one lead step into event-window timeseries arrays.
@@ -627,7 +628,7 @@ def build_event_timeseries(
     roti_all = roti_all[np.isfinite(roti_all)]
     if roti_all.size:
         roti_vmin = max(0.0, float(np.nanmin(roti_all)))
-        roti_vmax = min(float(np.nanmax(roti_all)), roti_vmax_cap)
+        roti_vmax = min(float(np.nanpercentile(roti_all, roti_vmax_pct)), roti_vmax_cap)
         if roti_vmax <= roti_vmin:
             roti_vmax = roti_vmin + 1e-6
     else:
@@ -740,6 +741,7 @@ def make_event_prediction_animation(
     roti_band_mode='std',
     k_edges=4,
     threshold=0.5,
+    map_aspect=None,
 ):
     """
     Renders a 2-panel Cartopy map (prediction and ROTI) + 2-panel timeseries grid
@@ -747,6 +749,8 @@ def make_event_prediction_animation(
 
     A node counts as a predicted event when prob >= threshold (score bars and the
     predicted-event line). Pass the tuned operating threshold to match the paper.
+    map_aspect below 1 stretches the maps zonally to fill the panel width; None keeps
+    the 1:1 geographic aspect.
     """
     if sta_pos is None:
         sta_pos = {'ntus': (1.3458, 103.6788), 'sin1': (1.3408, 103.6675)}
@@ -760,9 +764,9 @@ def make_event_prediction_animation(
     # Colors & Configs
     K_EDGE, EDGE_COLOR, EDGE_LW, EDGE_LS = 2, (0.10, 0.55, 0.10, 0.55), 1, "--"
     NODE_SIZE, NODE_EDGE_COLOR, NODE_EDGE_LW, NODE_COLOR = 80, "black", 1.5, "#0C0A0A"
-    CMAP_NODES, NODE_NORM = "turbo", Normalize(vmin=0.0, vmax=1.0)
+    CMAP_NODES, NODE_NORM = "inferno", Normalize(vmin=0.0, vmax=1.0)
     
-    CMAP_ROTI, ROTI_VMAX_CAP, ROTI_GAMMA = "inferno", 1.0, 1
+    CMAP_ROTI, ROTI_VMAX_CAP, ROTI_GAMMA = "viridis", 1.0, 1
     STA_COLOR, STA_MARKER, STA_SIZE = "red", "^", 80
     ROTI_COLOR, ROTI_FILL = '#c0392b', '#e6a8a0'
     GRID_ALPHA = 0.75
@@ -800,7 +804,7 @@ def make_event_prediction_animation(
     ts_roti_band_lo, ts_roti_band_hi = _ts['ts_roti_band_lo'], _ts['ts_roti_band_hi']
     roti_band_label = _ts['roti_band_label']
 
-    _C_TP, _C_TN, _C_FP, _C_FN = '#2d8a4e', '#378add', '#e24b4a', '#ef9f27'
+    _C_TP, _C_TN, _C_FP, _C_FN = '#1b5e34', '#378add', '#f28c8b', '#f7c46b'
 
     def _style_time_ax(ax, show_labels=True, show_xlabel=False):
         ax.set_xlim(ts_times[0], ts_times[-1])
@@ -812,7 +816,8 @@ def make_event_prediction_animation(
         if show_xlabel: ax.set_xlabel("Local Time (SGT)", fontsize=labelsz - 1, color='#111111')
 
     fig = plt.figure(figsize=(12.0, 10.5), dpi=100)
-    gs_main = GridSpec(3, 1, height_ratios=[2.0, 1.0, 1.0], left=0.055, right=0.97, bottom=0.07, top=0.87, hspace=0.55)
+    _right = 0.97 if map_aspect is None else 0.935
+    gs_main = GridSpec(3, 1, height_ratios=[2.0, 1.0, 1.0], left=0.055, right=_right, bottom=0.07, top=0.87, hspace=0.55)
     gs_map = GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_main[0], width_ratios=[1, 1], wspace=0.18)
 
     axPred = fig.add_subplot(gs_map[0, 0], projection=proj)
@@ -827,6 +832,8 @@ def make_event_prediction_animation(
 
     for _ax in (axPred, axRotiMap):
         _style_cartopy_map(_ax, proj, LON_MIN, LON_MAX, LAT_MIN, LAT_MAX, ticksz)
+        if map_aspect is not None:
+            _ax.set_aspect(map_aspect)
 
     axPred.set_title("Probability of Event", fontsize=subtitlesz, color='#111111', pad=8)
     axRotiMap.set_title("ROTI", fontsize=subtitlesz, color='#111111', pad=8)
@@ -879,8 +886,8 @@ def make_event_prediction_animation(
         mpatches.Patch(color=_C_TN, label='TN (True Quiet)'),
         mpatches.Patch(color=_C_FP, label='FP (False Alarm)'),
         mpatches.Patch(color=_C_FN, label='FN (Missed Event)'),
-        Line2D([0], [0], color='#111111', lw=1.8, marker='o', ms=3, label='Pred Events'),
-        Line2D([0], [0], color='#555555', lw=1.8, marker='o', ms=3, ls='--', label='Real Events'),
+        Line2D([0], [0], color='#111111', lw=2.6, marker='s', ms=6, label='Pred Events'),
+        Line2D([0], [0], color='#555555', lw=2.6, marker='^', ms=7, ls='--', label='Real Events'),
     ]
     axScore.legend(handles=_score_legend, fontsize=ticksz - 2, ncol=6, loc='upper left', bbox_to_anchor=(0.0, 1.3), frameon=False, handlelength=1.2, handletextpad=0.4, columnspacing=0.8)
 
@@ -900,8 +907,8 @@ def make_event_prediction_animation(
             rects.append(r)
         _bar_rects[_layer] = rects
 
-    _score_pred_line, = axScore.plot([], [], color='#111111', lw=1.8, marker='o', ms=3, zorder=5)
-    _score_truth_line, = axScore.plot([], [], color='#555555', lw=1.8, marker='o', ms=3, ls='--', zorder=5)
+    _score_pred_line, = axScore.plot([], [], color='#111111', lw=2.6, marker='s', ms=6, markevery=4, zorder=5)
+    _score_truth_line, = axScore.plot([], [], color='#555555', lw=2.6, marker='^', ms=7, markevery=(2, 4), ls='--', zorder=5)
     axScore.set_xlim(ts_times_md[0] - _score_bw, ts_times_md[-1] + _score_bw)
     _score_vline = axScore.axvline(ts_times_md[0], color='#333333', lw=1.2, ls='--', alpha=0.7, zorder=6)
 
@@ -924,12 +931,12 @@ def make_event_prediction_animation(
     axRoti.xaxis_date()
     axRoti.set_xlim(ts_times_md[0] - _score_bw, ts_times_md[-1] + _score_bw)
 
-    _roti_line, = axRoti.plot([], [], color=ROTI_COLOR, lw=2.0, marker='o', ms=4, zorder=5)
+    _roti_line, = axRoti.plot([], [], color=ROTI_COLOR, lw=2.6, marker='o', ms=6, markevery=4, zorder=5)
     _roti_fill = [None]
     _roti_vline = axRoti.axvline(ts_times_md[0], color='#333333', lw=1.2, ls='--', alpha=0.7, zorder=6)
 
     axRoti.legend(handles=[
-        Line2D([0], [0], color=ROTI_COLOR, lw=2.0, marker='o', ms=4, label='Mean ROTI'),
+        Line2D([0], [0], color=ROTI_COLOR, lw=2.6, marker='o', ms=6, label='Mean ROTI'),
         mpatches.Patch(facecolor=ROTI_FILL, alpha=0.5, label=roti_band_label),
     ], fontsize=ticksz - 2, ncol=2, loc='lower center', bbox_to_anchor=(0.5, 1.02), frameon=False, handlelength=1.5, handletextpad=0.4, columnspacing=1.5)
     _style_time_ax(axRoti, show_labels=True, show_xlabel=True)

@@ -670,7 +670,6 @@ def plot_event_summary_for_case(
     """
     from pathlib import Path
 
-    import matplotlib
     import matplotlib.dates as mdates
     import matplotlib.patches as mpatches
     from matplotlib.collections import LineCollection
@@ -687,11 +686,6 @@ def plot_event_summary_for_case(
         build_event_timeseries,
         build_snapshot_frame,
     )
-
-    # Keep text editable in vector output.
-    matplotlib.rcParams["pdf.fonttype"] = 42
-    matplotlib.rcParams["ps.fonttype"] = 42
-    matplotlib.rcParams["svg.fonttype"] = "none"
 
     event_date = pd.Timestamp(event["start"]).strftime("%Y%m%d")
 
@@ -807,9 +801,9 @@ def plot_event_summary_for_case(
         roti_axes[-1], width="5%", height="100%", loc="center right",
         bbox_to_anchor=(0.14, 0.0, 1.0, 1.0), bbox_transform=roti_axes[-1].transAxes, borderpad=0.5,
     )
-    sm_prob = plt.cm.ScalarMappable(cmap="turbo", norm=prob_norm)
+    sm_prob = plt.cm.ScalarMappable(cmap="inferno", norm=prob_norm)
     sm_prob.set_array([])
-    sm_roti = plt.cm.ScalarMappable(cmap="inferno", norm=roti_norm)
+    sm_roti = plt.cm.ScalarMappable(cmap="viridis", norm=roti_norm)
     sm_roti.set_array([])
 
     for ax, snap_t in zip(prob_axes, sample_times_resolved):
@@ -839,11 +833,11 @@ def plot_event_summary_for_case(
         old = ~is_nohist
 
         prob_axes[idx].pcolormesh(
-            lon_edges, lat_edges, frame["grid_prob"], cmap="turbo", norm=prob_norm,
+            lon_edges, lat_edges, frame["grid_prob"], cmap="inferno", norm=prob_norm,
             transform=proj, alpha=0.75, zorder=2, shading="flat",
         )
         roti_axes[idx].pcolormesh(
-            lon_edges, lat_edges, frame["grid_roti"], cmap="inferno", norm=roti_norm,
+            lon_edges, lat_edges, frame["grid_roti"], cmap="viridis", norm=roti_norm,
             transform=proj, alpha=0.75, zorder=2, shading="flat",
         )
 
@@ -858,10 +852,10 @@ def plot_event_summary_for_case(
             roti_axes[idx].add_collection(
                 LineCollection(segs, colors=(0.10, 0.55, 0.10, 0.35), linewidths=1.0, transform=proj, zorder=3))
 
-        prob_axes[idx].scatter(lon[old], lat[old], c=prob[old], cmap="turbo", norm=prob_norm, s=80, edgecolors="black", linewidths=1.0, transform=proj, zorder=4)
-        prob_axes[idx].scatter(lon[is_nohist], lat[is_nohist], c=prob[is_nohist], cmap="turbo", norm=prob_norm, s=100, marker="D", edgecolors="black", linewidths=1.0, transform=proj, zorder=5)
-        roti_axes[idx].scatter(lon[old], lat[old], c=roti[old], cmap="inferno", norm=roti_norm, s=80, edgecolors="black", linewidths=1.0, transform=proj, zorder=4)
-        roti_axes[idx].scatter(lon[is_nohist], lat[is_nohist], c=roti[is_nohist], cmap="inferno", norm=roti_norm, s=100, marker="D", edgecolors="black", linewidths=1.0, transform=proj, zorder=5)
+        prob_axes[idx].scatter(lon[old], lat[old], c=prob[old], cmap="inferno", norm=prob_norm, s=80, edgecolors="black", linewidths=1.0, transform=proj, zorder=4)
+        prob_axes[idx].scatter(lon[is_nohist], lat[is_nohist], c=prob[is_nohist], cmap="inferno", norm=prob_norm, s=100, marker="D", edgecolors="black", linewidths=1.0, transform=proj, zorder=5)
+        roti_axes[idx].scatter(lon[old], lat[old], c=roti[old], cmap="viridis", norm=roti_norm, s=80, edgecolors="black", linewidths=1.0, transform=proj, zorder=4)
+        roti_axes[idx].scatter(lon[is_nohist], lat[is_nohist], c=roti[is_nohist], cmap="viridis", norm=roti_norm, s=100, marker="D", edgecolors="black", linewidths=1.0, transform=proj, zorder=5)
 
         for slat, slon in sta_pos.values():
             prob_axes[idx].scatter([slon], [slat], s=80, c="red", marker="^", transform=proj, zorder=8, linewidths=0)
@@ -889,23 +883,23 @@ def plot_event_summary_for_case(
     _time_style(ax_score, show_xlabel=False)
 
     layer_data = {
-        "tp": (ts_tp, np.zeros_like(ts_tp), "#2d8a4e"),
+        "tp": (ts_tp, np.zeros_like(ts_tp), "#1b5e34"),
         "tn": (ts_tn, ts_tp, "#378add"),
-        "fp": (ts_fp, ts_tp + ts_tn, "#e24b4a"),
-        "fn": (ts_fn, ts_tp + ts_tn + ts_fp, "#ef9f27"),
+        "fp": (ts_fp, ts_tp + ts_tn, "#f28c8b"),
+        "fn": (ts_fn, ts_tp + ts_tn + ts_fp, "#f7c46b"),
     }
     for values, bottoms, color in layer_data.values():
         ax_score.bar(ts_times_md, values, bottom=bottoms, width=_score_bw, color=color, edgecolor="none", zorder=3)
 
-    ax_score.plot(ts_times_md, ts_pred_event, color="#111111", lw=1.8, marker="o", ms=3, zorder=5)
-    ax_score.plot(ts_times_md, ts_truth_event, color="#555555", lw=1.8, marker="o", ms=3, ls="--", zorder=5)
+    ax_score.plot(ts_times_md, ts_pred_event, color="#111111", lw=2.6, marker="s", ms=6, markevery=4, zorder=5)
+    ax_score.plot(ts_times_md, ts_truth_event, color="#555555", lw=2.6, marker="^", ms=7, markevery=(2, 4), ls="--", zorder=5)
     ax_score.legend(handles=[
-        mpatches.Patch(color="#2d8a4e", label="TP (True Event)"),
+        mpatches.Patch(color="#1b5e34", label="TP (True Event)"),
         mpatches.Patch(color="#378add", label="TN (True Quiet)"),
-        mpatches.Patch(color="#e24b4a", label="FP (False Alarm)"),
-        mpatches.Patch(color="#ef9f27", label="FN (Missed Event)"),
-        Line2D([0], [0], color="#111111", lw=1.8, marker="o", ms=3, label="Pred Events"),
-        Line2D([0], [0], color="#555555", lw=1.8, marker="o", ms=3, ls="--", label="Real Events"),
+        mpatches.Patch(color="#f28c8b", label="FP (False Alarm)"),
+        mpatches.Patch(color="#f7c46b", label="FN (Missed Event)"),
+        Line2D([0], [0], color="#111111", lw=2.6, marker="s", ms=6, label="Pred Events"),
+        Line2D([0], [0], color="#555555", lw=2.6, marker="^", ms=7, ls="--", label="Real Events"),
     ], fontsize=legendsz, ncol=6, loc="lower center", bbox_to_anchor=(0.5, 1.02), frameon=False, handlelength=1.2, handletextpad=0.4, columnspacing=0.8)
 
     # Row 4: mean ROTI + band.
@@ -918,10 +912,10 @@ def plot_event_summary_for_case(
     ax_roti.set_axisbelow(True)
 
     ax_roti.fill_between(ts_times_md, ts_roti_band_lo, ts_roti_band_hi, facecolor="#e6a8a0", alpha=0.5, zorder=2)
-    ax_roti.plot(ts_times_md, ts_roti_mean, color="#c0392b", lw=1.8, marker="o", ms=3, zorder=5)
+    ax_roti.plot(ts_times_md, ts_roti_mean, color="#c0392b", lw=2.6, marker="o", ms=6, markevery=4, zorder=5)
     ax_roti.set_ylim(bottom=0)
     ax_roti.legend(handles=[
-        Line2D([0], [0], color="#c0392b", lw=1.8, marker="o", ms=3, label="Mean ROTI"),
+        Line2D([0], [0], color="#c0392b", lw=2.6, marker="o", ms=6, label="Mean ROTI"),
         mpatches.Patch(color="#e6a8a0", alpha=0.5, label=roti_band_label),
     ], fontsize=legendsz, loc="upper right", frameon=False)
 
@@ -936,7 +930,7 @@ def plot_event_summary_for_case(
                 lbl.set_fontweight("bold")
                 lbl.set_color("#111111")
 
-    fig.canvas.draw()  # realize tick labels before restyling
+    fig.canvas.draw() 
     _bold_snapshot_ticks(ax_score)
     _bold_snapshot_ticks(ax_roti)
 
@@ -961,16 +955,12 @@ def plot_event_summary_for_case(
     roti_cb.outline.set_edgecolor("#111111")
     roti_cb.outline.set_linewidth(1.5)
 
-    # Save both an editable vector and a raster copy.
     if save_path is None:
         save_path = Path(f"ev{event_date}_summary.png")
     save_path = Path(save_path)
     save_path.parent.mkdir(parents=True, exist_ok=True)
-
-    fig.savefig(save_path.with_suffix(".svg"), bbox_inches="tight")
-    print(f"Saved editable vector summary to: {save_path.with_suffix('.svg')}")
     fig.savefig(save_path.with_suffix(".png"), dpi=200, bbox_inches="tight")
-    print(f"Saved raster image summary to: {save_path.with_suffix('.png')}")
+    print(f"Saved summary to: {save_path.with_suffix('.png')}")
 
     return fig
 

@@ -6,7 +6,7 @@
 [![HF Dataset](https://img.shields.io/badge/HF%20Dataset-IonoDGNN-blue?logo=huggingface)](https://huggingface.co/datasets/Mertjhan/IonoDGNN)
 
 Forecasting Ionospheric Irregularities on GNSS Lines of Sight Using Dynamic Graphs with Ephemeris Conditioning       
-*Submitted to Transactions on Geosciences and Remote Sensing (IEEE)*
+*Published to Transactions on Geosciences and Remote Sensing (IEEE)*
 
 ---
 

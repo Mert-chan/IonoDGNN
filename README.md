@@ -30,22 +30,25 @@ Below is a hour-ahead prediction from a night with post-sunset irregularity affe
 
 ## Setup
 
+Tested on Linux, Python 3.11, CUDA 12.8.
+
 ```bash
-# 1. Clone the repository
 git clone https://github.com/Mert-chan/IonoDGNN.git
 cd IonoDGNN
 
-# 2. Create the conda environment
 conda create -n ionodgnn python=3.11 -y
 conda activate ionodgnn
 
-# 3. Install apexpy (requires C and Fortran compilers)
-conda install gcc gfortran -y
+# apexpy builds from source: needs gcc and gfortran
+conda install -c conda-forge gcc gfortran -y   # Linux only, skip if already installed
 pip install apexpy
 
-# 4. Install remaining dependencies
 pip install -r requirements.txt
 ```
+
+> **Notes**
+> - Windows/macOS: install gcc and gfortran yourself, see the [apexpy installation guide](https://apexpy.readthedocs.io/en/develop/installation.html).
+> - `requirements.txt` pins PyTorch for CUDA 12.8 on Linux. On other systems, install `torch` for your platform and drop the `torch`, `triton` and `nvidia-*` lines.
 
 > **Note:** `requirements.txt` uses PyTorch for CUDA 12.8. You can change the `torch` version depending on your system.
 

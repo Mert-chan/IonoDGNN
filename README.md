@@ -48,8 +48,7 @@ pip install -r requirements.txt
 
 > **Notes**
 > - Windows/macOS: install gcc and gfortran yourself, see the [apexpy installation guide](https://apexpy.readthedocs.io/en/develop/installation.html).
-
-> **Note:** `requirements.txt` uses PyTorch for CUDA 12.8. You can change the `torch` version depending on your system.
+> - `requirements.txt` uses PyTorch for CUDA 12.8. You can change the `torch` version depending on your system.
 
 ## Getting Started
 
